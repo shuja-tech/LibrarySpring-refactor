@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Library Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="bi bi-book"></i> Library Management System</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/books">Books</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/members">Members</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/checkout">Checkout</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/issues">Issued Books</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h2>Book Checkout <small class="text-muted">(using Queue)</small></h2>
+        
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-cart-plus"></i> Create Checkout Request</h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/checkout/request}" method="post">
+                            <div class="mb-3">
+                                <label for="memberId" class="form-label">Select Member</label>
+                                <select class="form-select" id="memberId" name="memberId" required>
+                                    <option value="">Choose a member...</option>
+                                    <option th:each="member : ${members}" 
+                                            th:value="${member.memberId}" 
+                                            th:text="${member.name + ' (' + member.memberId + ')'}"></option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="isbn" class="form-label">Select Book</label>
+                                <select class="form-select" id="isbn" name="isbn" required>
+                                    <option value="">Choose a book...</option>
+                                    <option th:each="book : ${books}" 
+                                            th:value="${book.isbn}" 
+                                            th:text="${book.title + ' - ' + (book.available ? 'Available' : 'Not Available')}"
+                                            th:disabled="${!book.available}"></option>
+                                </select>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-plus-circle"></i> Add to Checkout Queue
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-warning d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-clock-history"></i> Checkout Queue</h5>
+                        <a href="/checkout/process" class="btn btn-sm btn-success">
+                            <i class="bi bi-arrow-right-circle"></i> Process Next
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${checkoutRequests.isEmpty()}" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                            <p class="mt-2">No pending checkout requests</p>
+                        </div>
+                        
+                        <div class="list-group">
+                            <div th:each="request, iterStat : ${checkoutRequests}" 
+                                 class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-1">
+                                            <span class="badge bg-primary">#<span th:text="${iterStat.index + 1}"></span></span>
+                                            <span th:text="${request.bookTitle}"></span>
+                                        </h6>
+                                        <small class="text-muted">
+                                            Member: <span th:text="${request.memberName}"></span><br>
+                                            Time: <span th:text="${#temporals.format(request.requestTime, 'dd-MMM-yyyy HH:mm')}"></span>
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-warning" th:text="${request.status}"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
