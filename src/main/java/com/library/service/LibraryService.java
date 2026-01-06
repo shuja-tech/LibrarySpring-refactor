@@ -1,221 +1,205 @@
 package com.library.service;
 
-import com.library.datastructures.*;
-import com.library.model.*;
-import org.springframework.stereotype.Service;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.library.model.Book;
+import com.library.model.CheckoutRequest;
+import com.library.model.IssuedBook;
+import com.library.model.Member;
+import com.library.repository.BookRepository;
+import com.library.repository.CheckoutRequestRepository;
+import com.library.repository.IssuedBookRepository;
+import com.library.repository.MemberRepository;
+
 @Service
 public class LibraryService {
-    
-    private final CustomHashMap<String, Book> bookCatalog;
-    private final BinarySearchTree<Book> bookSearchTree;
-    private final CustomArrayList<Member> members;
-    private final CustomQueue<CheckoutRequest> checkoutQueue;
-    private final CustomArrayList<IssuedBook> issuedBooks;
-    
-    private int issueIdCounter = 1;
-    
-    public LibraryService() {
-        this.bookCatalog = new CustomHashMap<>();
-        this.bookSearchTree = new BinarySearchTree<>();
-        this.members = new CustomArrayList<>();
-        this.checkoutQueue = new CustomQueue<>();
-        this.issuedBooks = new CustomArrayList<>();
-        
-        initializeSampleData();
+
+    private final BookRepository bookRepository;
+    private final MemberRepository memberRepository;
+    private final CheckoutRequestRepository checkoutRequestRepository;
+    private final IssuedBookRepository issuedBookRepository;
+
+    private int issueIdCounter = 1; // Note: In a real app, use DB sequence or UUID
+
+    @Autowired
+    public LibraryService(BookRepository bookRepository,
+            MemberRepository memberRepository,
+            CheckoutRequestRepository checkoutRequestRepository,
+            IssuedBookRepository issuedBookRepository) {
+        this.bookRepository = bookRepository;
+        this.memberRepository = memberRepository;
+        this.checkoutRequestRepository = checkoutRequestRepository;
+        this.issuedBookRepository = issuedBookRepository;
     }
-    
-    private void initializeSampleData() {
-        addBook(new Book("978-0134685991", "Effective Java", "Joshua Bloch", "Programming", 3, LocalDate.of(2018, 1, 6)));
-        addBook(new Book("978-0596009205", "Head First Java", "Kathy Sierra", "Programming", 2, LocalDate.of(2005, 2, 9)));
-        addBook(new Book("978-0132350884", "Clean Code", "Robert Martin", "Software Engineering", 4, LocalDate.of(2008, 8, 1)));
-        addBook(new Book("978-0201633610", "Design Patterns", "Gang of Four", "Software Engineering", 2, LocalDate.of(1994, 10, 31)));
-        addBook(new Book("978-0137081073", "The Clean Coder", "Robert Martin", "Professional Development", 3, LocalDate.of(2011, 5, 23)));
-        
-        addMember(new Member("M001", "Alice Johnson", "alice@email.com", "555-0101", LocalDate.now().minusMonths(6)));
-        addMember(new Member("M002", "Bob Smith", "bob@email.com", "555-0102", LocalDate.now().minusMonths(4)));
-        addMember(new Member("M003", "Charlie Brown", "charlie@email.com", "555-0103", LocalDate.now().minusMonths(2)));
+
+    @jakarta.annotation.PostConstruct
+    public void init() {
+        // Data initialized via data.sql usually, but we can verify here or add logic
     }
-    
+
+    // Kept for backward compatibility or explicit unchecked testing if needed
+    public void initializeSampleData() {
+        // No-op or check DB
+    }
+
     public void addBook(Book book) {
-        bookCatalog.put(book.getIsbn(), book);
-        bookSearchTree.insert(book);
+        bookRepository.save(book);
     }
-    
+
     public Book getBookByIsbn(String isbn) {
-        return bookCatalog.get(isbn);
+        return bookRepository.findById(isbn).orElse(null);
     }
-    
+
     public List<Book> getAllBooks() {
-        return bookCatalog.getAllValues();
+        return bookRepository.findAll();
     }
-    
+
     public List<Book> searchBooksByTitle(String titlePrefix) {
         if (titlePrefix == null || titlePrefix.trim().isEmpty()) {
-            return bookSearchTree.inOrderTraversal();
+            return bookRepository.findAll();
         }
-        return bookSearchTree.searchByPrefix(titlePrefix);
+        // Using "Containing" instead of prefix for better search, as per plan
+        return bookRepository.findByTitleContainingIgnoreCase(titlePrefix);
     }
-    
+
     public void updateBook(Book book) {
-        Book oldBook = bookCatalog.get(book.getIsbn());
-        if (oldBook != null) {
-            bookSearchTree.delete(oldBook);
-        }
-        bookCatalog.put(book.getIsbn(), book);
-        bookSearchTree.insert(book);
+        // JPA save does update if ID exists
+        bookRepository.save(book);
     }
-    
+
     public void deleteBook(String isbn) {
-        Book book = bookCatalog.remove(isbn);
-        if (book != null) {
-            bookSearchTree.delete(book);
-        }
+        bookRepository.deleteById(isbn);
     }
-    
+
     public void addMember(Member member) {
-        members.add(member);
+        memberRepository.save(member);
     }
-    
+
     public Member getMemberById(String memberId) {
-        for (int i = 0; i < members.size(); i++) {
-            Member member = members.get(i);
-            if (member.getMemberId().equals(memberId)) {
-                return member;
-            }
-        }
-        return null;
+        return memberRepository.findById(memberId).orElse(null);
     }
-    
+
     public List<Member> getAllMembers() {
-        return members.toList();
+        return memberRepository.findAll();
     }
-    
+
     public void updateMember(Member member) {
-        for (int i = 0; i < members.size(); i++) {
-            if (members.get(i).getMemberId().equals(member.getMemberId())) {
-                members.set(i, member);
-                break;
-            }
-        }
+        memberRepository.save(member);
     }
-    
+
     public void deleteMember(String memberId) {
-        for (int i = 0; i < members.size(); i++) {
-            if (members.get(i).getMemberId().equals(memberId)) {
-                members.remove(i);
-                break;
-            }
-        }
+        memberRepository.deleteById(memberId);
     }
-    
+
     public void addCheckoutRequest(CheckoutRequest request) {
-        checkoutQueue.enqueue(request);
+        request.setStatus("PENDING");
+        checkoutRequestRepository.save(request);
     }
-    
+
     public List<CheckoutRequest> getAllCheckoutRequests() {
-        return checkoutQueue.toList();
+        return checkoutRequestRepository.findAll();
     }
-    
+
     public CheckoutRequest processNextCheckoutRequest() {
-        CheckoutRequest request = checkoutQueue.dequeue();
+        // Find oldest PENDING request
+        CheckoutRequest request = checkoutRequestRepository.findFirstByStatusOrderByRequestTimeAsc("PENDING");
+
         if (request != null) {
             request.setStatus("PROCESSED");
-            
+            checkoutRequestRepository.save(request); // Update status first to avoid re-processing if multiple threads
+                                                     // (basic optimistic locking)
+
             Book book = getBookByIsbn(request.getIsbn());
             Member member = getMemberById(request.getMemberId());
-            
+
             if (book != null && member != null && book.isAvailable()) {
                 String issueId = "ISS" + String.format("%04d", issueIdCounter++);
                 IssuedBook issuedBook = new IssuedBook(
-                    issueId,
-                    member.getMemberId(),
-                    member.getName(),
-                    book.getIsbn(),
-                    book.getTitle(),
-                    LocalDate.now()
-                );
-                
-                issuedBooks.add(issuedBook);
-                
+                        issueId,
+                        member.getMemberId(),
+                        member.getName(),
+                        book.getIsbn(),
+                        book.getTitle(),
+                        LocalDate.now());
+
+                issuedBookRepository.save(issuedBook);
+
                 book.setAvailableCopies(book.getAvailableCopies() - 1);
                 updateBook(book);
-                
+
                 member.setBorrowedBooksCount(member.getBorrowedBooksCount() + 1);
                 updateMember(member);
             }
         }
         return request;
     }
-    
+
     public List<IssuedBook> getAllIssuedBooks() {
-        return issuedBooks.toList();
+        return issuedBookRepository.findAll();
     }
-    
+
     public List<IssuedBook> getActiveIssuedBooks() {
-        return issuedBooks.toList().stream()
-            .filter(ib -> ib.getReturnDate() == null)
-            .collect(Collectors.toList());
+        return issuedBookRepository.findByReturnDateIsNull();
     }
-    
+
     public IssuedBook getIssuedBookById(String issueId) {
-        for (int i = 0; i < issuedBooks.size(); i++) {
-            IssuedBook issuedBook = issuedBooks.get(i);
-            if (issuedBook.getIssueId().equals(issueId)) {
-                return issuedBook;
-            }
-        }
-        return null;
+        return issuedBookRepository.findById(issueId).orElse(null);
     }
-    
+
     public double returnBook(String issueId) {
         IssuedBook issuedBook = getIssuedBookById(issueId);
-        
+
         if (issuedBook != null && issuedBook.getReturnDate() == null) {
             issuedBook.setReturnDate(LocalDate.now());
             issuedBook.calculateFine();
-            
+            issuedBookRepository.save(issuedBook); // Save the return date
+
             Book book = getBookByIsbn(issuedBook.getIsbn());
             if (book != null) {
                 book.setAvailableCopies(book.getAvailableCopies() + 1);
                 updateBook(book);
             }
-            
+
             Member member = getMemberById(issuedBook.getMemberId());
             if (member != null) {
                 member.setBorrowedBooksCount(member.getBorrowedBooksCount() - 1);
                 updateMember(member);
             }
-            
+
             return issuedBook.getFine();
         }
-        
+
         return 0.0;
     }
-    
+
     public int getTotalBooks() {
-        return bookCatalog.size();
+        return (int) bookRepository.count();
     }
-    
+
     public int getAvailableBooks() {
+        // This would be better as a custom query: select count(b) from Book b where
+        // b.availableCopies > 0
+        // doing in-memory for now to match current logic style, but stream on findAll
+        // is inefficient for large data
         return (int) getAllBooks().stream()
-            .filter(Book::isAvailable)
-            .count();
+                .filter(Book::isAvailable)
+                .count();
     }
-    
+
     public int getTotalMembers() {
-        return members.size();
+        return (int) memberRepository.count();
     }
-    
+
     public int getPendingCheckouts() {
-        return checkoutQueue.size();
+        return checkoutRequestRepository.findByStatus("PENDING").size(); // Could be countByStatus
     }
-    
+
     public int getActiveIssues() {
-        return (int) getActiveIssuedBooks().size();
+        return getActiveIssuedBooks().size();
     }
 }

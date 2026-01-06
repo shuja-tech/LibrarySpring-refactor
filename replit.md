@@ -45,16 +45,16 @@ This project demonstrates the practical implementation of fundamental data struc
 
 ## Data Structures Implementation
 
-### 1. CustomHashMap<K, V>
+### 1. HashMap<K, V>
 **Purpose:** Fast O(1) book catalog lookup by ISBN  
-**Location:** `src/main/java/com/library/datastructures/CustomHashMap.java`
+**Location:** `src/main/java/com/library/datastructures/HashMap.java`
 - Uses array of linked lists for collision handling
 - Dynamic resizing with 0.75 load factor
 - Implements put, get, remove, containsKey operations
 
-### 2. CustomQueue<T>
+### 2. Queue<T>
 **Purpose:** FIFO checkout request management  
-**Location:** `src/main/java/com/library/datastructures/CustomQueue.java`
+**Location:** `src/main/java/com/library/datastructures/Queue.java`
 - Linked list-based implementation
 - Enqueue, dequeue, peek operations
 - Used for processing book checkout requests in order
@@ -67,9 +67,9 @@ This project demonstrates the practical implementation of fundamental data struc
 - In-order traversal for sorted book list
 - Prefix search for title-based queries
 
-### 4. CustomArrayList<T>
+### 4. ArrayList<T>
 **Purpose:** Dynamic member storage and management  
-**Location:** `src/main/java/com/library/datastructures/CustomArrayList.java`
+**Location:** `src/main/java/com/library/datastructures/ArrayList.java`
 - Dynamic array with automatic resizing
 - Add, get, set, remove operations
 - Index-based access for members
@@ -81,10 +81,10 @@ library-management-system/
 ├── src/main/java/com/library/
 │   ├── LibraryManagementApplication.java (Main Spring Boot application)
 │   ├── datastructures/
-│   │   ├── CustomHashMap.java
-│   │   ├── CustomQueue.java
+│   │   ├── HashMap.java
+│   │   ├── Queue.java
 │   │   ├── BinarySearchTree.java
-│   │   └── CustomArrayList.java
+│   │   └── ArrayList.java
 │   ├── model/
 │   │   ├── Book.java
 │   │   ├── Member.java
